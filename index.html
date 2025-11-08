@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NFT Mascota Multiversión – UTADEO Simulación</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#f8fafc;color:#0f172a;margin:0}
+  header{background:linear-gradient(90deg,#00558F,#00A9A4);color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:20px}
+  main{padding:20px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  input,textarea,button,select{padding:8px;border-radius:8px;border:1px solid #e5e7eb;font-size:14px}
+  button{background:#00558F;color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:#00558F}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+  .card img{width:100%;height:180px;object-fit:cover}
+  .card-content{padding:10px}
+  .muted{color:#64748b;font-size:12px}
+  .mono{font-family:ui-monospace,monospace;font-size:12px}
+  .thumbs{display:flex;gap:10px;margin-top:6px}
+  .thumbs img{width:60px;height:60px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;transition:.2s}
+  .thumbs img.selected{border-color:#00A9A4;box-shadow:0 0 0 2px #00A9A4}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐾 NFT Coleccionable – Múltiples Imágenes</h1>
+  <p>Simulación educativa local. No usa blockchain real.</p>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input id="studentName" placeholder="Nombre del estudiante">
+    <textarea id="phrase" placeholder="Frase inspiradora o logro" rows="2" cols="30"></textarea>
+  </div>
+
+  <div>
+    <p><strong>Selecciona la versión de la mascota:</strong></p>
+    <div id="imgOptions" class="thumbs"></div>
+  </div>
+
+  <div class="toolbar" style="margin-top:12px;">
+    <button onclick="mintNFT()">Mintear NFT</button>
+    <button class="ghost" onclick="exportarJSON()">Exportar colección</button>
+    <button class="ghost" onclick="reset()">Reset</button>
+  </div>
+
+  <hr style="margin:20px 0;">
+
+  <div id="collectionView" class="grid"></div>
+</main>
+
+<script>
+// Lista de imágenes disponibles
+const IMAGES = [
+  "https://www.utadeo.edu.co/sites/tadeo/files/collections/node/gallery/field_image/ganadoras_visteacabito9r8a1493_cv3.jpg",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfCg47znEshTwJMUJs7eSJJpQcn1Zq7WYDc3FIWThFOXbRYlQJdHbB6_RXDmaPlpJ4qV8&usqp=CAU",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Cute_dog_face.png/240px-Cute_dog_face.png"
+];
+
+const NFT_KEY = "utadeo_nft_multi_v1";
+let collection = [];
+let selectedImg = IMAGES[0];
+
+function load(){ const raw = localStorage.getItem(NFT_KEY); if(raw){collection = JSON.parse(raw);} }
+function save(){ localStorage.setItem(NFT_KEY, JSON.stringify(collection)); }
+
+function now(){ return new Date().toISOString(); }
+function genUUID(){ return 'xxxxxx'.replace(/x/g,()=>Math.floor(Math.random()*16).toString(16)) + Date.now().toString(16); }
+
+function renderImgOptions(){
+  const div = document.getElementById("imgOptions");
+  div.innerHTML = IMAGES.map(url => `
+    <img src="${url}" onclick="selectImg('${url}')" class="${url===selectedImg?'selected':''}">
+  `).join("");
+}
+
+function selectImg(url){
+  selectedImg = url;
+  renderImgOptions();
+}
+
+function mintNFT(){
+  const name = document.getElementById("studentName").value.trim() || "Estudiante Anónimo";
+  const phrase = document.getElementById("phrase").value.trim() || "Aprender también es crear.";
+  const id = genUUID();
+
+  const metadata = {
+    id,
+    name:`Mascota Bonaventuriana – ${name}`,
+    description:`NFT educativo local con mensaje inspirador.`,
+    image:selectedImg,
+    attributes:[
+      {trait_type:"Autor", value:name},
+      {trait_type:"Frase", value:phrase},
+      {trait_type:"Fecha", value:now()}
+    ]
+  };
+  collection.push(metadata);
+  save();
+  renderCollection();
+}
+
+function renderCollection(){
+  const div = document.getElementById("collectionView");
+  if(!collection.length){ div.innerHTML = "<p class='muted'>Aún no hay NFTs minteados.</p>"; return; }
+  div.innerHTML = collection.map(nft=>`
+    <div class="card">
+      <img src="${nft.image}" alt="NFT Mascota">
+      <div class="card-content">
+        <strong>${nft.name}</strong>
+        <p class="muted">${nft.attributes.find(a=>a.trait_type==='Frase').value}</p>
+        <div class="mono">ID: ${nft.id}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function exportarJSON(){
+  const blob = new Blob([JSON.stringify(collection,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "coleccion_mascota_multi.json"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function reset(){
+  if(confirm("¿Borrar todos los NFTs simulados?")){localStorage.removeItem(NFT_KEY); collection=[]; renderCollection();}
+}
+
+window.addEventListener("load", ()=>{
+  load(); renderImgOptions(); renderCollection();
+});
+</script>
+
+</body>
+</html>
